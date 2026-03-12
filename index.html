@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Función por Intervalos Interactiva</title>
+
+<style>
+
+body{
+background:black;
+color:white;
+font-family:Arial;
+text-align:center;
+}
+
+canvas{
+background:black;
+border:1px solid #333;
+cursor:crosshair;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>Explorador de Funciones por Intervalos</h2>
+<p>Haz clic para iniciar la música y mueve el mouse</p>
+
+<canvas id="grafica" width="900" height="500"></canvas>
+
+<audio id="music" loop>
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7c1e4c5b7e.mp3">
+</audio>
+
+<script>
+
+let canvas = document.getElementById("grafica");
+let ctx = canvas.getContext("2d");
+
+let x = 0;
+let trail = [];
+let intervaloActual = -1;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+canvas.onclick = function(){
+document.getElementById("music").play();
+audioCtx.resume();
+}
+
+canvas.onmousemove = function(e){
+
+let rect = canvas.getBoundingClientRect();
+let mouseX = e.clientX - rect.left;
+
+x = (mouseX - canvas.width/2) / 50;
+
+}
+
+function beep(freq){
+
+let osc = audioCtx.createOscillator();
+let gain = audioCtx.createGain();
+
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+
+osc.frequency.value = freq;
+osc.type="sine";
+
+osc.start();
+
+gain.gain.setValueAtTime(0.2,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.2);
+
+osc.stop(audioCtx.currentTime+0.2);
+
+}
+
+function f(v){
+
+if(v < -1){
+return v + 2;
+}
+else if(v < 3){
+return (v*v)/4;
+}
+else{
+return 2;
+}
+
+}
+
+function detectarIntervalo(v){
+
+if(v<-1) return 0;
+if(v<3) return 1;
+return 2;
+
+}
+
+function drawGrid(){
+
+ctx.lineWidth=0.5;
+
+for(let i=0;i<canvas.width;i+=50){
+
+ctx.strokeStyle="#222";
+
+ctx.beginPath();
+ctx.moveTo(i,0);
+ctx.lineTo(i,canvas.height);
+ctx.stroke();
+
+}
+
+for(let j=0;j<canvas.height;j+=50){
+
+ctx.strokeStyle="#222";
+
+ctx.beginPath();
+ctx.moveTo(0,j);
+ctx.lineTo(canvas.width,j);
+ctx.stroke();
+
+}
+
+}
+
+function drawAxes(){
+
+ctx.strokeStyle="#666";
+ctx.lineWidth=2;
+
+ctx.beginPath();
+ctx.moveTo(0,canvas.height/2);
+ctx.lineTo(canvas.width,canvas.height/2);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(canvas.width/2,0);
+ctx.lineTo(canvas.width/2,canvas.height);
+ctx.stroke();
+
+}
+
+function drawFunction(){
+
+for(let i=-6;i<=6;i+=0.01){
+
+let y=f(i);
+
+let px=canvas.width/2+i*50;
+let py=canvas.height/2-y*50;
+
+if(i<-1) ctx.fillStyle="fuchsia";
+else if(i<3) ctx.fillStyle="lime";
+else ctx.fillStyle="orange";
+
+ctx.fillRect(px,py,2,2);
+
+}
+
+}
+
+function drawTrail(){
+
+for(let p of trail){
+
+ctx.fillStyle=p.color;
+ctx.globalAlpha=0.4;
+
+ctx.beginPath();
+ctx.arc(p.x,p.y,3,0,Math.PI*2);
+ctx.fill();
+
+}
+
+ctx.globalAlpha=1;
+
+}
+
+function drawIntervalText(){
+
+ctx.font="18px Arial";
+
+if(x<-1){
+
+ctx.fillStyle="fuchsia";
+ctx.fillText("Intervalo 1  f(x)=x+2  x < -1",20,30);
+
+}
+
+else if(x<3){
+
+ctx.fillStyle="lime";
+ctx.fillText("Intervalo 2  f(x)=x²/4  -1 ≤ x < 3",20,30);
+
+}
+
+else{
+
+ctx.fillStyle="orange";
+ctx.fillText("Intervalo 3  f(x)=2  x ≥ 3",20,30);
+
+}
+
+}
+
+function drawCoordinates(px,py,y){
+
+ctx.fillStyle="white";
+ctx.font="16px Arial";
+
+ctx.fillText(
+"x = " + x.toFixed(2) + "     f(x) = " + y.toFixed(2),
+px+15,
+py-15
+);
+
+}
+
+function draw(){
+
+ctx.fillStyle="black";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+drawGrid();
+drawAxes();
+drawFunction();
+
+let y=f(x);
+
+let px=canvas.width/2+x*50;
+let py=canvas.height/2-y*50;
+
+let intervalo = detectarIntervalo(x);
+
+if(intervalo!==intervaloActual){
+
+intervaloActual=intervalo;
+
+if(intervalo==0) beep(400);
+if(intervalo==1) beep(700);
+if(intervalo==2) beep(900);
+
+}
+
+let color="white";
+
+if(intervalo==0) color="fuchsia";
+if(intervalo==1) color="lime";
+if(intervalo==2) color="orange";
+
+trail.push({x:px,y:py,color:color});
+
+if(trail.length>200) trail.shift();
+
+drawTrail();
+
+ctx.fillStyle="white";
+
+ctx.beginPath();
+ctx.arc(px,py,7,0,Math.PI*2);
+ctx.fill();
+
+drawCoordinates(px,py,y);
+
+drawIntervalText();
+
+requestAnimationFrame(draw);
+
+}
+
+draw();
+
+</script>
+
+</body>
+</html>
